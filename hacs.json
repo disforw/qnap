@@ -1,6 +1,5 @@
 {
     "name": "QNAP",
-    "homeassistant": "2024.1",
+    "homeassistant": "2026.9",
     "render_readme": true
 }
-

@@ -94,9 +94,7 @@ class QNAPContainerSwitch(CoordinatorEntity[QnapCoordinator], SwitchEntity):
             raise HomeAssistantError(
                 f"Container '{self._container_name}' no longer exists on the NAS"
             )
-        await self.coordinator._cs.start_container(
-            container.id, container.type
-        )  # noqa: SLF001
+        await self.coordinator._cs.start_container(container.id, container.type)
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
@@ -106,7 +104,5 @@ class QNAPContainerSwitch(CoordinatorEntity[QnapCoordinator], SwitchEntity):
             raise HomeAssistantError(
                 f"Container '{self._container_name}' no longer exists on the NAS"
             )
-        await self.coordinator._cs.stop_container(
-            container.id, container.type
-        )  # noqa: SLF001
+        await self.coordinator._cs.stop_container(container.id, container.type)
         await self.coordinator.async_request_refresh()

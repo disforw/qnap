@@ -7,6 +7,7 @@ from typing import Any
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -28,9 +29,7 @@ async def async_setup_entry(
     assert uid is not None
 
     async_add_entities(
-        QNAPContainerSwitch(
-            coordinator, uid, container.name, container.id, container.type
-        )
+        QNAPContainerSwitch(coordinator, uid, container.name)
         for container in coordinator.data.containers
     )
 
@@ -46,14 +45,10 @@ class QNAPContainerSwitch(CoordinatorEntity[QnapCoordinator], SwitchEntity):
         coordinator: QnapCoordinator,
         unique_id: str,
         container_name: str,
-        container_id: str,
-        container_type: str,
     ) -> None:
         """Initialize the container switch."""
         super().__init__(coordinator)
         self._container_name = container_name
-        self._container_id = container_id
-        self._container_type = container_type
 
         self._attr_unique_id = f"{unique_id}_container_{container_name}"
         self._attr_name = container_name
@@ -94,14 +89,24 @@ class QNAPContainerSwitch(CoordinatorEntity[QnapCoordinator], SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Start the container."""
+        container = self._get_container()
+        if container is None:
+            raise HomeAssistantError(
+                f"Container '{self._container_name}' no longer exists on the NAS"
+            )
         await self.coordinator._cs.start_container(
-            self._container_id, self._container_type
+            container.id, container.type
         )  # noqa: SLF001
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Stop the container."""
+        container = self._get_container()
+        if container is None:
+            raise HomeAssistantError(
+                f"Container '{self._container_name}' no longer exists on the NAS"
+            )
         await self.coordinator._cs.stop_container(
-            self._container_id, self._container_type
+            container.id, container.type
         )  # noqa: SLF001
         await self.coordinator.async_request_refresh()

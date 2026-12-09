@@ -5,9 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from qnap_client import QnapAuthError, QnapClient, QnapConnectionError, QnapTimeoutError
 import voluptuous as vol
-
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import (
     CONF_HOST,
@@ -18,6 +16,7 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
 )
 from homeassistant.helpers import config_validation as cv
+from qnap_client import QnapAuthError, QnapClient, QnapConnectionError, QnapTimeoutError
 
 from .const import (
     DEFAULT_PORT,

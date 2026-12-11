@@ -103,6 +103,7 @@ _NETWORK_MON_COND: tuple[SensorEntityDescription, ...] = (
         key="network_link_status",
         translation_key="network_link_status",
         icon="mdi:ethernet",
+        entity_registry_enabled_default=False,
     ),
     SensorEntityDescription(
         key="network_tx",

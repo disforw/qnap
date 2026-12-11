@@ -19,7 +19,7 @@
     "qnap_client"
   ],
   "requirements": [
-    "qnap-client==1.2.0"
+    "qnap-client==1.2.1"
   ],
-  "version": "3.5.0"
+  "version": "3.5.1"
 }

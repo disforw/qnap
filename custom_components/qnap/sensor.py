@@ -174,6 +174,7 @@ _FAN_MON_COND: tuple[SensorEntityDescription, ...] = (
         translation_key="fan_speed",
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         icon="mdi:fan",
+        entity_registry_enabled_default=False,
         state_class=SensorStateClass.MEASUREMENT,
     ),
 )

@@ -57,6 +57,18 @@
       "drive_temp": {
         "name": "Drive {monitor_device} temperature"
       },
+      "external_drive_percentage_used": {
+        "name": "External drive used ({monitor_device})"
+      },
+      "external_drive_size_free": {
+        "name": "External drive free space ({monitor_device})"
+      },
+      "external_drive_size_used": {
+        "name": "External drive used space ({monitor_device})"
+      },
+      "fan_speed": {
+        "name": "Fan {monitor_device} speed"
+      },
       "memory_free": {
         "name": "Memory available"
       },

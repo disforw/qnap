@@ -12,6 +12,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import (
     PERCENTAGE,
+    REVOLUTIONS_PER_MINUTE,
     UnitOfDataRate,
     UnitOfInformation,
     UnitOfTemperature,
@@ -167,6 +168,42 @@ _VOLUME_MON_COND: tuple[SensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
     ),
 )
+_FAN_MON_COND: tuple[SensorEntityDescription, ...] = (
+    SensorEntityDescription(
+        key="fan_speed",
+        translation_key="fan_speed",
+        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        icon="mdi:fan",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+)
+_EXTERNAL_DRIVE_MON_COND: tuple[SensorEntityDescription, ...] = (
+    SensorEntityDescription(
+        key="external_drive_size_used",
+        translation_key="external_drive_size_used",
+        native_unit_of_measurement=UnitOfInformation.GIBIBYTES,
+        device_class=SensorDeviceClass.DATA_SIZE,
+        icon="mdi:usb-flash-drive",
+        entity_registry_enabled_default=False,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    SensorEntityDescription(
+        key="external_drive_size_free",
+        translation_key="external_drive_size_free",
+        native_unit_of_measurement=UnitOfInformation.GIBIBYTES,
+        device_class=SensorDeviceClass.DATA_SIZE,
+        icon="mdi:usb-flash-drive",
+        entity_registry_enabled_default=False,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    SensorEntityDescription(
+        key="external_drive_percentage_used",
+        translation_key="external_drive_percentage_used",
+        native_unit_of_measurement=PERCENTAGE,
+        icon="mdi:usb-flash-drive",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+)
 
 
 def round_nicely(number: float) -> float:
@@ -216,6 +253,16 @@ async def async_setup_entry(
         QNAPVolumeSensor(coordinator, description, uid, vol.name)
         for vol in data.volumes
         for description in _VOLUME_MON_COND
+    )
+    sensors.extend(
+        QNAPFanSensor(coordinator, description, uid, fan.fan_number)
+        for fan in data.fans
+        for description in _FAN_MON_COND
+    )
+    sensors.extend(
+        QNAPExternalDriveSensor(coordinator, description, uid, drive.name)
+        for drive in data.external_drives
+        for description in _EXTERNAL_DRIVE_MON_COND
     )
     async_add_entities(sensors)
 
@@ -437,6 +484,89 @@ class QNAPVolumeSensor(QNAPSensor):
         if vol is None:
             return None
         total_gb = round_nicely(vol.total_bytes / 1024 / 1024 / 1024)
+        return {
+            ATTR_VOLUME_SIZE: f"{total_gb} {UnitOfInformation.GIBIBYTES}",
+        }
+
+
+class QNAPFanSensor(QNAPSensor):
+    """A QNAP sensor that monitors system fan speed."""
+
+    @property
+    def translation_placeholders(self) -> dict[str, str]:
+        """Return translation placeholders."""
+        return {"monitor_device": str(self.monitor_device)}
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the state of the sensor."""
+        fan = next(
+            (
+                f
+                for f in self.coordinator.data.fans
+                if f.fan_number == self.monitor_device
+            ),
+            None,
+        )
+        if fan is None:
+            return None
+        if self.entity_description.key == "fan_speed":
+            return fan.speed_rpm
+        return None
+
+
+class QNAPExternalDriveSensor(QNAPSensor):
+    """A QNAP sensor that monitors an externally-connected USB/eSATA drive.
+
+    The model only carries total_bytes and used_bytes (no status, unlike
+    internal volumes), so free space and percentage used are computed here,
+    the same way memory_percent_used is computed rather than read directly.
+    """
+
+    @property
+    def translation_placeholders(self) -> dict[str, str]:
+        """Return translation placeholders."""
+        return {"monitor_device": str(self.monitor_device)}
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the state of the sensor."""
+        drive = next(
+            (
+                d
+                for d in self.coordinator.data.external_drives
+                if d.name == self.monitor_device
+            ),
+            None,
+        )
+        if drive is None:
+            return None
+
+        if self.entity_description.key == "external_drive_size_used":
+            return round_nicely(drive.used_bytes / 1024 / 1024 / 1024)
+        if self.entity_description.key == "external_drive_size_free":
+            free_bytes = max(drive.total_bytes - drive.used_bytes, 0)
+            return round_nicely(free_bytes / 1024 / 1024 / 1024)
+        if self.entity_description.key == "external_drive_percentage_used":
+            if drive.total_bytes == 0:
+                return None
+            return round(drive.used_bytes / drive.total_bytes * 100)
+        return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str] | None:
+        """Return the state attributes."""
+        drive = next(
+            (
+                d
+                for d in self.coordinator.data.external_drives
+                if d.name == self.monitor_device
+            ),
+            None,
+        )
+        if drive is None:
+            return None
+        total_gb = round_nicely(drive.total_bytes / 1024 / 1024 / 1024)
         return {
             ATTR_VOLUME_SIZE: f"{total_gb} {UnitOfInformation.GIBIBYTES}",
         }
